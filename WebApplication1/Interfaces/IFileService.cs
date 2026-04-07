@@ -1,6 +1,6 @@
-﻿namespace WebApplication1.Interfaces
+﻿namespace WebApplication1.Interfaces;
+
+public interface IFileService
 {
-    public interface IFileService
-    {
-    }
+    Task<string> ExtractTextAsync(IFormFile file);
 }

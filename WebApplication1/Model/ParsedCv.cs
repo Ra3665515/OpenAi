@@ -5,6 +5,7 @@ public class ParsedCv
     public List<string> Skills { get; set; }
     public List<string> JobTitles { get; set; }
     public int ExperienceYears { get; set; }
+
 }
 public class JobMatchResult
 {

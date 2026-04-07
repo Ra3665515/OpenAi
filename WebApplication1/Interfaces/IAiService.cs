@@ -12,12 +12,30 @@ namespace WebApplication1.Interfaces
 
         Task<InterviewResult> EvaluateAnswersAsync(string jobTitle, List<QuestionAnswer> answers);
 
-        Task<List<string>> GenerateQuestionsFromContentAsync(string content);
-
+        Task<PresentationQuestionResponse> GenerateQuestionsFromContentAsync(string content);
         Task<string> EvaluateAnswersFromContentAsync(string content, List<QuestionAnswer> answers);
         Task<List<string>> SuggestSkillsAsync(string input);
 
         Task<string> SmartMatchAsync(string cv, List<Job> jobs);
         Task<string> GenerateCompanyJobsAsync(string company);
+
+         Task<string> ImproveCvAsync(string cvText, List<string> suggestions);
+        Task<string> ExplainImprovementAsync(string originalCv, string improvedCv);
+        Task<EvaluateExplanationAsync> EvaluateExplanationAsync(string content);
+        Task<string> ImproveSummary(string summary, List<string> suggestions);
+
+        Task<List<string>> ImproveExperience(List<string> experience, List<string> suggestions);
+
+        Task<List<string>> ImproveProjects(List<string> projects, List<string> suggestions);
+        Task<List<string>> ImproveSkills(List<string> skills, List<string> suggestions);
+        Task<string> ParseCvForImprovementAsync(string cvText);
+        Task<string> RewriteCvCleanAsync(string cvText);
+        Task<string> GenerateCvDiffAsync(string original, string improved);
+        Task<string> CalculateCvScoreAsync(string cvText);
+        Task<string> OptimizeForJobAsync(string cvText, string jobDescription);
+        Task<string> InjectKeywordsAsync(string cvText, string jobDescription);
+        Task<string> RankCvForJobAsync(string cvText, string jobDescription);
+        Task<string> EstimateSalaryAsync(string cvText);
+        Task<string> GenerateCareerRoadmapAsync(string cvText,string targetJob);
     }
 }

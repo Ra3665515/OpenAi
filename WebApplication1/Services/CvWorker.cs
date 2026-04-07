@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using WebApplication1.Interfaces;
+using WebApplication1.Model;
 
 namespace WebApplication1.Services
 {

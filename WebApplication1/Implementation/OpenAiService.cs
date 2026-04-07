@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using WebApplication1.Dto;
+using WebApplication1.Helper;
 using WebApplication1.Interfaces;
 using WebApplication1.Model;
 using WebApplication1.Services;
@@ -18,7 +19,7 @@ namespace WebApplication1.Implementation
         private readonly OpenAiOptions _options;
 
 
-        public OpenAiService(HttpClient httpClient, IOptions<OpenAiOptions> options )
+        public OpenAiService(HttpClient httpClient, IOptions<OpenAiOptions> options)
         {
             _httpClient = httpClient;
             _options = options.Value;
@@ -159,6 +160,85 @@ CV:
 
             return CleanJson(response);
         }
+        public async Task<string> ImproveCvAsync(string cvText, List<string> suggestions)
+        {
+            var prompt = $@"
+You are a senior technical recruiter and CV optimizer.
+
+Your task is NOT just rewriting — you MUST IMPROVE the CV.
+
+========================================
+CRITICAL IMPROVEMENT RULES
+========================================
+- Add measurable impact (numbers, %)
+- Upgrade weak statements to strong achievements
+- Make bullet points results-oriented
+- Highlight real value (performance, scalability, impact)
+- Remove generic phrases
+
+========================================
+BAD vs GOOD EXAMPLE
+========================================
+BAD:
+Developed web applications using ASP.NET
+
+GOOD:
+Developed scalable ASP.NET applications improving system performance by 30%
+
+========================================
+OUTPUT FORMAT (STRICT JSON)
+========================================
+{{
+  ""summary"": ""string"",
+  ""experience"": [""strong achievement-based bullet points""],
+  ""skills"": [""optimized and grouped skills""]
+}}
+
+========================================
+CV:
+{cvText}
+
+========================================
+SUGGESTIONS:
+{string.Join("\n", suggestions)}
+";
+            var response = await SendRequest(prompt);
+
+            return CleanJson(response);
+        }
+
+        public async Task<string> ExplainImprovementAsync(string originalCv, string improvedCv)
+        {
+            var prompt = $@"
+You are a senior recruiter.
+
+Compare ORIGINAL CV vs IMPROVED CV.
+
+Explain:
+- What was improved
+- Why it was improved
+- What impact it has
+
+Return ONLY JSON:
+
+[
+  {{
+    ""section"": ""experience | skills | summary"",
+    ""before"": ""text"",
+    ""after"": ""text"",
+    ""reason"": ""why improved""
+  }}
+]
+
+ORIGINAL:
+{originalCv}
+
+IMPROVED:
+{improvedCv}
+";
+
+            return CleanJson(await SendRequest(prompt));
+        }
         private string TrimCv(string cvText)
         {
             if (string.IsNullOrEmpty(cvText))
@@ -218,26 +298,68 @@ CV:
         private string BuildCvPrompt(string cvText)
         {
             return $@"
-You are a senior HR specialist.
+You are a strict senior technical recruiter and HR analyst.
 
-Analyze this CV.
+Your task is to evaluate this CV objectively and return a professional assessment.
 
-Return ONLY valid JSON:
+========================
+SCORING CRITERIA (STRICT)
+========================
+Score must be calculated as follows:
 
+1) Skills Match (50%)
+2) Experience (30%)
+3) Project Quality (20%)
+
+========================
+IMPORTANT (VERY STRICT)
+========================
+You MUST return score breakdown EXACTLY like this:
+
+""scoreBreakdown"": {{
+  ""skills"": number (0-50),
+  ""experience"": number (0-30),
+  ""projects"": number (0-20)
+}}
+
+- Total score MUST equal:
+  skills + experience + projects
+
+========================
+STRICT RULES
+========================
+- Score must be INTEGER (0 → 100)
+- Be critical, not generous
+- DO NOT skip scoreBreakdown
+- DO NOT rename fields
+- DO NOT return extra text
+
+========================
+OUTPUT FORMAT (STRICT JSON ONLY)
+========================
 {{
   ""score"": number,
+  ""scoreBreakdown"": {{
+    ""skills"": number,
+    ""experience"": number,
+    ""projects"": number
+  }},
   ""strengths"": [""string""],
   ""weaknesses"": [""string""],
   ""suggestions"": [""string""]
 }}
 
-Rules:
-- No text before or after JSON
-- No explanation
-- No markdown
-- All fields are required
+========================
+GUIDELINES
+========================
+- strengths: specific technical points
+- weaknesses: real gaps
+- suggestions: actionable improvements
+- Avoid generic phrases
 
+========================
 CV:
+========================
 {cvText}
 ";
         }
@@ -326,7 +448,7 @@ Return JSON:
             }
             catch (Exception ex)
             {
-                
+
                 Console.WriteLine("DESERIALIZATION ERROR:");
                 Console.WriteLine(response);
                 Console.WriteLine(ex.Message);
@@ -391,66 +513,124 @@ Return JSON:
                              .Replace("```", "")
                              .Trim();
 
-            int start = content.IndexOf('{');
-            if (start == -1)
-                start = content.IndexOf('[');
+            // لو already valid JSON object
+            if (content.StartsWith("{") && content.EndsWith("}"))
+                return content;
 
-            if (start != -1)
-                content = content.Substring(start);
+            // حاول تستخرج أول JSON object صحيح
+            int firstBrace = content.IndexOf('{');
+            int lastBrace = content.LastIndexOf('}');
 
-            return content.Trim();
+            if (firstBrace >= 0 && lastBrace > firstBrace)
+            {
+                return content.Substring(firstBrace, lastBrace - firstBrace + 1);
+            }
+
+            throw new Exception("Failed to extract valid JSON 🚨");
         }
         #region presentation
-        public async Task<List<string>> GenerateQuestionsFromContentAsync(string content)
+        public async Task<PresentationQuestionResponse> GenerateQuestionsFromContentAsync(string content)
         {
             content = TrimContent(content);
 
-            //            var prompt = $@"
-            //You are a professional trainer.
-
-            //Based ONLY on the following content, generate 10 questions.
-
-            //Content:
-            //{content}
-
-            //Rules:
-            //- Questions must be strictly from the content
-            //- No external knowledge
-            //- Return ONLY JSON array
-
-            //[
-            //  ""question 1"",
-            //  ""question 2""
-            //]
-            //";
             var prompt = $@"
-You are a professional trainer.
+You are a professional trainer and presentation evaluator.
 
-Generate exactly 10 questions based ONLY on the content below.
+Based ONLY on the content below:
+1) Generate exactly 10 questions
+2) Evaluate the presentation quality
 
 Content:
 {content}
 
+Evaluation criteria:
+- Content quality (accuracy, depth)
+- Presentation quality (clarity, structure, readability)
+
 Rules:
 - Questions must be strictly from the content
 - No explanations
-- No summary
-- Return ONLY JSON array of strings
+- No extra text
+- Return ONLY JSON
 
-Example:
-[
-  ""Question 1"",
-  ""Question 2""
-]
+Return format:
+{{
+  ""questions"": [
+    ""Question 1"",
+    ""Question 2""
+  ],
+  ""evaluation"": {{
+    ""contentScore"": number (0-100),
+    ""presentationScore"": number (0-100),
+    ""totalScore"": number (0-100),
+    ""feedback"": [],
+    ""suggestions"": []
+  }}
+}}
 ";
             var response = await SendRequest(prompt);
 
             response = CleanJson(response);
 
             if (string.IsNullOrWhiteSpace(response))
-                throw new Exception("AI returned empty or invalid JSON 🚨");
+                throw new Exception("AI returned empty or invalid JSON ");
 
-            return JsonSerializer.Deserialize<List<string>>(response);
+            var result = JsonSerializer.Deserialize<PresentationQuestionResponse>(
+                response,
+                new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+            return result;
+        }
+        public async Task<EvaluateExplanationAsync> EvaluateExplanationAsync(string content)
+        {
+            content = TrimContent(content);
+
+            var prompt = $@"
+You are a strict evaluator.
+
+Evaluate the explanation based ONLY on the content below.
+
+Content:
+{content}
+
+Evaluation criteria:
+- Technical accuracy
+- Depth of understanding
+- Clarity
+- Logical flow
+
+Rules:
+- Be strict
+- No extra text
+- Return ONLY JSON
+
+{{
+  ""accuracyScore"": number (0-100),
+  ""depthScore"": number (0-100),
+  ""clarityScore"": number (0-100),
+  ""totalScore"": number (0-100),
+  ""feedback"": [],
+  ""suggestions"": []
+}}
+";
+
+            var response = await SendRequest(prompt);
+
+            response = CleanJson(response);
+
+            var result = JsonSerializer.Deserialize<EvaluateExplanationAsync>(
+                response,
+                new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+            if (result == null)
+                throw new Exception("Invalid AI response ");
+
+            return result;
         }
         public async Task<string> EvaluateAnswersFromContentAsync(string content, List<QuestionAnswer> answers)
         {
@@ -687,6 +867,518 @@ Rules:
             return CleanJson(response);
         }
         #endregion
+
+        #region improvment
+        public async Task<string> ImproveSummary(string summary, List<string> suggestions)
+        {
+            var prompt = $@"
+Improve this CV summary to be more professional and ATS-friendly.
+
+Rules:
+- Keep it short (3-4 lines)
+- Do NOT add fake info
+- Do NOT change meaning
+- Return only text
+
+Suggestions:
+{string.Join("\n", suggestions)}
+
+Summary:
+{summary}
+";
+
+            return await SendRequest(prompt);
+        }
+        public async Task<List<string>> ImproveExperience(List<string> experience, List<string> suggestions)
+        {
+            var prompt = $@"
+You are a Senior QA Technical Recruiter and ATS optimization expert.
+
+Your task is to rewrite experience bullet points to meet real hiring standards.
+
+========================================
+STRICT RULES
+========================================
+- Keep SAME meaning (NO fake info)
+- Do NOT add numbers, metrics, or tools not mentioned
+- Use strong action verbs (Designed, Executed, Validated, Automated)
+- Make each bullet:
+  → Action + What + How (tool if exists)
+- Max 1–2 lines per bullet
+- Remove weak words (helped, worked on, participated)
+
+========================================
+OUTPUT FORMAT (STRICT JSON)
+========================================
+[
+  ""bullet point 1"",
+  ""bullet point 2""
+]
+
+========================================
+SUGGESTIONS (apply only if relevant)
+========================================
+{string.Join("\n", suggestions)}
+
+========================================
+EXPERIENCE INPUT
+========================================
+{string.Join("\n", experience)}
+";
+
+            var response = await SendRequest(prompt);
+
+            return JsonHelper.DeserializeListSafe<string>(response);
+        }
+        public async Task<List<string>> ImproveSkills(List<string> skills, List<string> suggestions)
+        {
+            var prompt = $@"
+Organize and improve these skills.
+
+Rules:
+- Group related skills
+- Remove duplicates
+- Keep same technologies
+- Apply suggestions if relevant
+- Return ONLY JSON array
+
+Suggestions:
+{string.Join("\n", suggestions)}
+
+Skills:
+{string.Join(",", skills)}
+";
+
+            var response = await SendRequest(prompt);
+
+            return JsonHelper.DeserializeListSafe<string>(response);
+        }
+        public async Task<List<string>> ImproveProjects(List<string> projects, List<string> suggestions)
+        {
+            var prompt = $@"
+Improve these project descriptions.
+
+Rules:
+- Keep same meaning
+- Make them professional
+- Highlight technologies used
+- DO NOT add fake data
+- Apply suggestions if relevant
+- Return ONLY JSON array
+
+Suggestions:
+{string.Join("\n", suggestions)}
+
+Projects:
+{string.Join("\n", projects)}
+";
+
+            var response = await SendRequest(prompt);
+
+            return JsonHelper.DeserializeListSafe<string>(response);
+        }
+        public async Task<string> ParseCvForImprovementAsync(string cvText)
+        {
+            var prompt = $@"
+You are a professional CV parser.
+
+Extract FULL CV data.
+
+Return ONLY JSON:
+
+{{
+  ""name"": ""string"",
+  ""title"": ""string"",
+  ""email"": ""string"",
+  ""phone"": ""string"",
+  ""location"": ""string"",
+  ""summary"": ""string"",
+  ""experience"": [""string""],
+  ""skills"": [""string""],
+  ""education"": [""string""],
+  ""projects"": [""string""],
+  ""courses"": [""string""]
+}}
+
+Rules:
+- Extract ALL sections from CV
+- Do NOT skip any section
+- If section missing → return empty array
+- Do NOT return null
+- Keep text clean
+
+CV:
+{cvText}
+";
+            var response = await SendRequest(prompt);
+
+            return CleanJson(response);
+        }
+        public async Task<string> RewriteCvCleanAsync(string cvText)
+        {
+            var prompt = $@"
+You are a senior technical recruiter.
+
+Rewrite this CV to be more professional and ATS-friendly.
+
+========================================
+RULES (VERY IMPORTANT)
+========================================
+- Keep SAME structure (Summary, Experience, Skills)
+- DO NOT add fake numbers or percentages
+- DO NOT exaggerate
+- Improve wording and clarity
+- Make it strong and professional
+- Keep all information realistic
+- DO NOT return JSON
+- Return clean formatted text
+
+========================================
+CV:
+{cvText}
+";
+
+            return await SendRequest(prompt);
+        }
+        public async Task<string> GenerateCvDiffAsync(string original, string improved)
+        {
+            var prompt = $@"
+You are a senior recruiter.
+
+Compare ORIGINAL CV vs IMPROVED CV.
+
+Return clean structured explanation (NOT JSON).
+
+========================================
+FORMAT
+========================================
+
+Summary:
+Before: ...
+After: ...
+Why: ...
+
+Experience:
+Before: ...
+After: ...
+Why: ...
+
+Skills:
+Before: ...
+After: ...
+Why: ...
+
+========================================
+
+ORIGINAL:
+{original}
+
+IMPROVED:
+{improved}
+";
+
+            return await SendRequest(prompt);
+        }
+
+        public async Task<string> CalculateCvScoreAsync(string cvText)
+        {
+            var prompt = $@"
+You are an ATS system.
+
+Evaluate this CV.
+
+Return ONLY JSON:
+
+{{
+  ""score"": number,
+  ""strengths"": [],
+  ""weaknesses"": [],
+  ""missingKeywords"": []
+}}
+
+Rules:
+- Score from 0 to 100
+- Be strict
+- Identify missing important keywords
+
+CV:
+{cvText}
+";
+
+            return CleanJson(await SendRequest(prompt));
+        }
+        #endregion
+        #region CV Optimization
+        public async Task<string> OptimizeForJobAsync(string cvText, string jobDescription)
+        {
+            var prompt = $@"
+You are an expert recruiter.
+
+Optimize this CV for the given job description.
+
+Rules:
+- Align CV with job requirements
+- Highlight relevant skills
+- DO NOT add fake experience
+- Improve keywords for ATS
+- Keep original meaning
+- Return clean text (NOT JSON)
+
+JOB DESCRIPTION:
+{jobDescription}
+
+CV:
+{cvText}
+";
+
+            return await SendRequest(prompt);
+        }
+
+        public async Task<string> InjectKeywordsAsync(string cvText, string jobDescription)
+        {
+            var prompt = $@"
+Improve this CV by naturally adding missing keywords from job description.
+
+Rules:
+- Add keywords naturally (NOT stuffing)
+- Keep readability
+- Do NOT fake experience
+- Return clean text
+
+JOB DESCRIPTION:
+{jobDescription}
+
+CV:
+{cvText}
+";
+
+            return await SendRequest(prompt);
+        }
+
+        public async Task<string> RankCvForJobAsync(string cvText, string jobDescription)
+        {
+
+            var prompt = $@"
+You are a strict ATS system and senior technical recruiter.
+
+Your job is to evaluate how well a candidate's CV matches a job description.
+
+========================================
+EVALUATION CRITERIA (STRICT SCORING)
+========================================
+
+You MUST calculate score using EXACT breakdown:
+
+1) Core Domain Match (40 points)
+- Same field → high score
+- Related field → medium
+- Different field → LOW (0–15 MAX)
+
+2) Technical Skills Match (30 points)
+- Matching required tools and technologies
+- Missing core tools → MAX 15
+
+3) Experience Relevance (20 points)
+- Direct relevant experience → high
+- Indirect → medium
+- Irrelevant → low
+
+4) Transferable Skills (10 points)
+- General skills (SQL, APIs, Git, etc.)
+
+========================================
+CRITICAL ENFORCEMENT RULES
+========================================
+
+- Total Score MUST = sum of all sections
+- Score MUST be integer (0–100)
+
+- If domain mismatch (e.g. Backend vs Data Analysis):
+  → domain score MUST be <= 15
+
+- If core tools are missing:
+  → technical score MUST be <= 15
+
+- DO NOT give high scores for generic skills
+
+- Backend development is NOT equivalent to Data Analysis
+- SQL alone is NOT enough for high score
+
+- MissingSkills MUST include important missing tools for the job
+- DO NOT return empty MissingSkills if important tools are missing
+
+========================================
+EXAMPLE (IMPORTANT - FOLLOW THIS LOGIC)
+========================================
+
+Backend Developer CV vs Data Analyst Job:
+
+Domain: 10/40
+Technical: 10/30 (only SQL matched)
+Experience: 10/20
+Transferable: 8/10
+
+Total Score = 38
+MatchLevel = Low
+
+========================================
+MATCH LEVEL RULES
+========================================
+
+- 0–40 → Low
+- 41–70 → Medium
+- 71–100 → High
+
+========================================
+OUTPUT FORMAT (STRICT JSON ONLY)
+========================================
+
+{{
+  ""Score"": 0,
+  ""MatchLevel"": ""Low"",
+  ""ScoreBreakdown"": {{
+    ""domain"": 0,
+    ""technical"": 0,
+    ""experience"": 0,
+    ""transferable"": 0
+  }},
+  ""MissingSkills"": [],
+  ""StrongMatches"": []
+}}
+
+========================================
+STRICT OUTPUT RULES
+========================================
+
+- Return ONLY valid JSON
+- Do NOT add explanation or text outside JSON
+- Do NOT use markdown
+- NEVER return null
+- If no missing skills → return []
+- All fields MUST exist
+
+========================================
+JOB DESCRIPTION:
+{jobDescription}
+
+CV:
+{cvText}
+";
+            return CleanJson(await SendRequest(prompt));
+            }
+        public async Task<string> EstimateSalaryAsync(string cvText)
+        {
+            var prompt = $@"
+You are a tech recruiter familiar with the Egyptian job market.
+
+Estimate a realistic salary range for this candidate.
+
+========================================
+IMPORTANT RULES
+========================================
+- Do NOT use fixed salary ranges
+- Dynamically estimate based on:
+  - Years of experience
+  - Skills (e.g. .NET, APIs, Docker)
+  - Project complexity
+  - Market demand
+- Be realistic and fair (not too low, not exaggerated)
+
+========================================
+RETURN JSON ONLY
+========================================
+{{
+  ""level"": ""Junior | Mid | Senior"",
+  ""salaryRangeEGP"": {{
+      ""min"": number,
+      ""max"": number
+  }},
+
+  ""reasoning"": ""short explanation""
+}}
+
+========================================
+CV:
+{cvText}
+";
+
+            return CleanJson(await SendRequest(prompt));
+        }
+        #endregion
+        public async Task<string> GenerateCareerRoadmapAsync(string cvText, string targetJob)
+        {
+            var prompt = $@"
+You are a backend system that generates structured JSON output.
+
+Your task is to fill the JSON template with a realistic and practical career roadmap.
+
+========================================
+INPUT
+========================================
+Target Role: {targetJob}
+
+CV:
+{cvText}
+
+========================================
+JSON TEMPLATE (DO NOT CHANGE STRUCTURE)
+========================================
+{{
+  ""currentLevel"": ""Junior"",
+  ""targetRole"": ""{targetJob}"",
+  ""missingSkills"": [],
+  ""roadmapSteps"": [
+    {{
+      ""title"": """",
+      ""description"": """",
+      ""resources"": []
+    }}
+  ]
+}}
+
+========================================
+STRICT RULES (MUST FOLLOW)
+========================================
+- Return ONLY valid JSON
+- DO NOT add any text before or after JSON
+- DO NOT remove or rename any field
+- DO NOT return partial JSON
+- DO NOT return arrays alone
+- Response MUST start with {{ and end with }}
+
+========================================
+ROADMAP RULES
+========================================
+- Generate 4 to 6 steps ONLY
+- Steps must be ordered from beginner to advanced
+- Each step must be actionable and specific
+- Mention tools/technologies where relevant
+
+========================================
+RESOURCES RULES
+========================================
+- Each step MUST include 2-3 resources
+- Use real and popular platforms ONLY:
+  - YouTube
+  - Udemy
+  - Coursera
+  - Official documentation
+- Format examples:
+  - ""YouTube: Selenium WebDriver Tutorial""
+  - ""Udemy: API Testing with Postman""
+  - ""Docs: Selenium official documentation""
+
+========================================
+IMPORTANT
+========================================
+- Replace values only inside the template
+- Keep arrays as arrays
+- If unsure, return empty arrays instead of breaking JSON
+";
+            var response = await SendRequest(prompt);
+
+            return CleanJson(response);
+        }
     }
     public class OpenAiResponse
     {
@@ -706,5 +1398,3 @@ Rules:
         public string Content { get; set; }
     }
 }
-
-
