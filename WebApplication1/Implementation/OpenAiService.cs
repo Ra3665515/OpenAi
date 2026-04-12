@@ -1307,6 +1307,7 @@ CV:
         #endregion
         public async Task<string> GenerateCareerRoadmapAsync(string cvText, string targetJob)
         {
+            cvText = TrimContent(cvText);
             var prompt = $@"
 You are a backend system that generates structured JSON output.
 
@@ -1378,6 +1379,104 @@ IMPORTANT
             var response = await SendRequest(prompt);
 
             return CleanJson(response);
+        }
+        public async Task<string> ExplainReadinessAsync(object data)
+        {
+            var prompt = $@"
+You are a senior career coach.
+
+Explain this interview readiness result in a professional way.
+
+DATA:
+{JsonSerializer.Serialize(data)}
+
+Return clear explanation (not JSON).
+";
+
+            return await SendRequest(prompt);
+        }
+
+
+        public async Task<string> CompareWithMarket(string cvText, List<Job> jobs)
+        {
+            cvText = TrimContent(cvText);
+            var prompt = $@"
+Compare this candidate with market candidates.
+
+Return:
+- percentile (0-100)
+- strengths vs market
+- weaknesses vs market
+
+CV:
+{cvText}
+
+Jobs:
+{JsonSerializer.Serialize(jobs)}
+";
+
+            return await SendRequest(prompt);
+        }
+        public async Task<string> EvaluateSkillPriority(string skill, string jobDescription)
+        {
+            var prompt = $@"
+You are a senior tech recruiter.
+
+Evaluate how important this skill is for the job.
+
+Return ONLY JSON:
+{{
+  ""priority"": ""High | Medium | Low"",
+  ""reason"": ""short explanation""
+}}
+
+Skill:
+{skill}
+
+Job Description:
+{jobDescription}
+";
+
+            return await SendRequest(prompt);
+        }
+
+        public async Task<string> GenerateWeeklyPlan(string cvText, string jobDescription)
+        {
+            cvText = TrimContent(cvText);
+            jobDescription = TrimContent(jobDescription);
+
+            var prompt = $@"
+You are a senior career coach.
+
+Create a 1-week action plan for this candidate.
+
+========================================
+GOALS
+========================================
+- Improve interview readiness score
+- Increase salary potential
+
+========================================
+RETURN FORMAT (STRICT JSON)
+========================================
+[
+  {{
+    ""task"": ""What to do"",
+    ""estimatedImpactScore"": ""+X points"",
+    ""salaryImpact"": ""+X EGP"",
+    ""reason"": ""why this matters""
+  }}
+]
+
+========================================
+CV:
+{cvText}
+
+JOB DESCRIPTION:
+{jobDescription}
+";
+
+            return await SendRequest(prompt);
         }
     }
     public class OpenAiResponse

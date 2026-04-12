@@ -1,0 +1,92 @@
+[
+  {
+    "title": "QA Engineer",
+    "skills": [ "Manual Testing", "Selenium", "API Testing", "Postman" ],
+    "experienceMin": 1,
+    "experienceMax": 3,
+    "level": "Junior",
+    "salaryMin": 12000,
+    "salaryMax": 18000
+  },
+  {
+    "title": "QA Automation Engineer",
+    "skills": [ "Selenium", "Java", "TestNG", "API Testing" ],
+    "experienceMin": 2,
+    "experienceMax": 5,
+    "level": "Mid",
+    "salaryMin": 18000,
+    "salaryMax": 30000
+  },
+  {
+    "title": "Senior QA Engineer",
+    "skills": [ "Automation", "CI/CD", "Docker", "API Testing" ],
+    "experienceMin": 4,
+    "experienceMax": 7,
+    "level": "Senior",
+    "salaryMin": 25000,
+    "salaryMax": 40000
+  },
+  {
+    "title": "Backend Developer",
+    "skills": [ "Java", "Spring Boot", "SQL", "Microservices" ],
+    "experienceMin": 2,
+    "experienceMax": 5,
+    "level": "Mid",
+    "salaryMin": 20000,
+    "salaryMax": 35000
+  },
+  {
+    "title": "Frontend Developer",
+    "skills": [ "JavaScript", "React", "HTML", "CSS" ],
+    "experienceMin": 1,
+    "experienceMax": 3,
+    "level": "Junior",
+    "salaryMin": 15000,
+    "salaryMax": 25000
+  },
+  {
+    "title": "DevOps Engineer",
+    "skills": [ "Docker", "Kubernetes", "CI/CD", "Azure" ],
+    "experienceMin": 3,
+    "experienceMax": 6,
+    "level": "Senior",
+    "salaryMin": 30000,
+    "salaryMax": 45000
+  },
+  {
+    "title": "Data Analyst",
+    "skills": [ "SQL", "Python", "Power BI", "Excel" ],
+    "experienceMin": 1,
+    "experienceMax": 3,
+    "level": "Junior",
+    "salaryMin": 12000,
+    "salaryMax": 20000
+  },
+  {
+    "title": "Mobile Automation Engineer",
+    "skills": [ "Appium", "Java", "API Testing" ],
+    "experienceMin": 2,
+    "experienceMax": 4,
+    "level": "Mid",
+    "salaryMin": 18000,
+    "salaryMax": 28000
+  },
+  {
+    "title": "Business Analyst",
+    "skills": [ "Requirements", "SQL", "Stakeholders", "Documentation" ],
+    "experienceMin": 2,
+    "experienceMax": 5,
+    "level": "Mid",
+    "salaryMin": 18000,
+    "salaryMax": 30000
+  },
+  {
+    "title": "Product Manager",
+    "skills": [ "Agile", "Jira", "UX", "A/B Testing" ],
+    "experienceMin": 3,
+    "experienceMax": 6,
+    "level": "Mid",
+    "salaryMin": 25000,
+    "salaryMax": 40000
+  }
+]

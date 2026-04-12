@@ -21,6 +21,7 @@ namespace WebApplication1.Controllers
         private readonly IAiLogRepository _logRepo;
         private readonly JobMatchingService _jobMatchingService;
         private readonly IFileService _fileService;
+
         public CvController(
             CvService cvService,
             CvQueue queue,
@@ -62,12 +63,12 @@ namespace WebApplication1.Controllers
             await _queue.EnqueueAsync(job);
 
             var result = await job.Completion.Task;
-            await _logRepo.SaveAsync(new AiInteraction
-            {
-                Endpoint = "upload",
-                RequestData = text,
-                ResponseData = JsonSerializer.Serialize(result)
-            });
+            //await _logRepo.SaveAsync(new AiInteraction
+            //{
+            //    Endpoint = "upload",
+            //    RequestData = text,
+            //    ResponseData = JsonSerializer.Serialize(result)
+            //});
 
             return Ok(result);
         }
@@ -77,12 +78,12 @@ namespace WebApplication1.Controllers
             var questions = await _aiService.GenerateQuestionsAsync(
                 request.JobTitle,
                 request.CompanyName);
-            await _logRepo.SaveAsync(new AiInteraction
-            {
-                Endpoint = "questions",
-                RequestData = JsonSerializer.Serialize(request),
-                ResponseData = JsonSerializer.Serialize(questions)
-            });
+            //await _logRepo.SaveAsync(new AiInteraction
+            //{
+            //    Endpoint = "questions",
+            //    RequestData = JsonSerializer.Serialize(request),
+            //    ResponseData = JsonSerializer.Serialize(questions)
+            //});
 
             return Ok(new
             {
@@ -95,12 +96,12 @@ namespace WebApplication1.Controllers
         {
             var result = await _aiService.EvaluateAnswersAsync(request.JobTitle, request.Answers);
 
-            await _logRepo.SaveAsync(new AiInteraction
-            {
-                Endpoint = "answers",
-                RequestData = JsonSerializer.Serialize(request),
-                ResponseData = JsonSerializer.Serialize(result)
-            });
+            //await _logRepo.SaveAsync(new AiInteraction
+            //{
+            //    Endpoint = "answers",
+            //    RequestData = JsonSerializer.Serialize(request),
+            //    ResponseData = JsonSerializer.Serialize(result)
+            //});
             return Ok(new
             {
                 success = true,
@@ -279,6 +280,8 @@ namespace WebApplication1.Controllers
                 data = result
             });
         }
-      
+     
+
+
     }
 }

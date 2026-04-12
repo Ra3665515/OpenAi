@@ -20,6 +20,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.Configure<OpenAiOptions>(
     builder.Configuration.GetSection("OpenAI"));
+builder.Services.AddScoped<CareerService>();
 builder.Services.AddScoped<IAiLogRepository, AiLogRepository>();
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddHttpClient<IAiService, OpenAiService>();

@@ -10,8 +10,9 @@ namespace DAL.Context
         {
             public DbSet<CvAnalysis> CvAnalyses { get; set; }
             public DbSet<AiInteraction> AiInteractions { get; set; }
-
-            public AppDbContext(DbContextOptions<AppDbContext> options)
+        public DbSet<JobEntity> Jobs { get; set; }
+        public DbSet<UserEntity> Users { get; set; }
+        public AppDbContext(DbContextOptions<AppDbContext> options)
                 : base(options)
             {
             }

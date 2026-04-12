@@ -37,5 +37,9 @@ namespace WebApplication1.Interfaces
         Task<string> RankCvForJobAsync(string cvText, string jobDescription);
         Task<string> EstimateSalaryAsync(string cvText);
         Task<string> GenerateCareerRoadmapAsync(string cvText,string targetJob);
+        Task<string> ExplainReadinessAsync(object data);
+        Task<string> CompareWithMarket(string cvText, List<Job> jobs);
+        Task<string> GenerateWeeklyPlan(string cvText, string jobDescription);
+        Task<string> EvaluateSkillPriority(string skill, string jobDescription);
     }
 }

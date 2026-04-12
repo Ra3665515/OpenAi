@@ -1,31 +1,37 @@
-﻿using WebApplication1.Interfaces;
+﻿using DAL.Context;
+using Microsoft.EntityFrameworkCore;
+using WebApplication1.Interfaces;
 using WebApplication1.Model;
 
 namespace WebApplication1.Services;
 
 public class JobService : IJobService
 {
-    public Task<List<Job>> GetJobsByCompany(string company)
-    {
-        // mock data 
-        var jobs = new List<Job>
-        {
-            new Job
-            {
-                Title = "Backend Developer",
-                Company = company,
-                RequiredSkills = new List<string> { "C#", ".NET", "SQL" },
-                MinExperience = 2
-            },
-            new Job
-            {
-                Title = "QA Automation Engineer",
-                Company = company,
-                RequiredSkills = new List<string> { "Selenium", "Appium", "Java" },
-                MinExperience = 2
-            }
-        };
+    private readonly AppDbContext _context;
 
-        return Task.FromResult(jobs);
+    public JobService(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<List<Job>> GetJobsByCompany(string company)
+    {
+        var jobs = await _context.Jobs
+            .Where(j =>
+                !j.IsDeleted &&
+                j.Status == 4 && 
+                j.Owner.Email == company 
+            )
+            .Select(j => new Job
+            {
+                Title = j.Description, 
+                Company = company,
+                MinExperience = j.MinOverAllExperience ?? 0,
+
+                RequiredSkills = new List<string> { "General Skill" }
+            })
+            .ToListAsync();
+
+        return jobs;
     }
 }
