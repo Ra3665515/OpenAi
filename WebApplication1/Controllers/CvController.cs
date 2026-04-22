@@ -1,5 +1,4 @@
 ﻿using DAL.Entity;
-using DAL.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
@@ -18,7 +17,7 @@ namespace WebApplication1.Controllers
         private readonly CvQueue _queue;
         private readonly CvService _cvService;
             private readonly IAiService _aiService;
-        private readonly IAiLogRepository _logRepo;
+   //     private readonly IAiLogRepository _logRepo;
         private readonly JobMatchingService _jobMatchingService;
         private readonly IFileService _fileService;
 
@@ -26,14 +25,14 @@ namespace WebApplication1.Controllers
             CvService cvService,
             CvQueue queue,
             IAiService aiService,
-            IAiLogRepository logRepo,
+        //    IAiLogRepository logRepo,
              JobMatchingService jobMatchingService ,
              IFileService fileService)
         {
             _queue = queue;
             _cvService = cvService;
             _aiService = aiService;
-            _logRepo = logRepo;
+          //  _logRepo = logRepo;
             _jobMatchingService = jobMatchingService;
             _fileService = fileService;
         }
@@ -199,14 +198,14 @@ namespace WebApplication1.Controllers
             return Ok(result);
         }
         [HttpPost("target-company")]
-        public async Task<IActionResult> TargetCompany(IFormFile file, string company)
+        public async Task<IActionResult> TargetCompany(IFormFile file, string role)
         {
-            if (file == null || string.IsNullOrWhiteSpace(company))
+            if (file == null || string.IsNullOrWhiteSpace(role))
                 return BadRequest("File and company are required");
 
             var text = await _fileService.ExtractTextAsync(file);
 
-            var result = await _jobMatchingService.Match(text, company);
+            var result = await _jobMatchingService.Match(text, role);
 
             return Ok(result);
         }
@@ -220,12 +219,12 @@ namespace WebApplication1.Controllers
 
             var result = await _cvService.ImproveCv(text);
 
-            await _logRepo.SaveAsync(new AiInteraction
-            {
-                Endpoint = "improve",
-                RequestData = text,
-                ResponseData = JsonSerializer.Serialize(result)
-            });
+            //await _logRepo.SaveAsync(new AiInteraction
+            //{
+            //    Endpoint = "improve",
+            //    RequestData = text,
+            //    ResponseData = JsonSerializer.Serialize(result)
+            //});
 
             return Ok(new
             {

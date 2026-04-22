@@ -86,21 +86,17 @@ public class JobMatchingService
     //    return result;
     //}
 
-    public async Task<List<AiJobMatchResult>> Match(string cv, string company)
+    public async Task<List<AiJobMatchResult>> Match(string cv, string role)
     {
-        var jobs = await _jobService.GetJobsByCompany(company);
+        var jobs = await _jobService.GetMarketJobs(role);
 
         if (jobs == null || !jobs.Any())
         {
-            var aiJobs = await _aiService.GenerateCompanyJobsAsync(company);
-            jobs = JsonHelper.DeserializeListSafe<Job>(aiJobs);
-        }
-
-        if (!jobs.Any())
-        {
-            Console.WriteLine(" No jobs available for matching");
+            Console.WriteLine("No jobs available");
             return new List<AiJobMatchResult>();
         }
+
+        jobs = jobs.Take(8).ToList();
 
         var parsedCv = await _cvService.ParseCvAsync(cv);
         var cvJson = JsonSerializer.Serialize(parsedCv);
@@ -111,17 +107,23 @@ public class JobMatchingService
 
         if (!result.Any())
         {
-            Console.WriteLine(" AI returned empty match result");
+            Console.WriteLine("AI returned empty result");
             Console.WriteLine(response);
+            return new List<AiJobMatchResult>();
         }
 
         foreach (var item in result)
         {
-           // item.JobTitle ??= item.TitleAlias ?? "Unknown Job";
-            item.Company ??= company;
+            item.Company ??= "Unknown";
             item.MissingSkills ??= new List<string>();
+            item.Score = Math.Clamp(item.Score, 0, 100);
         }
 
-        return result;
+        var ranked = result
+            .OrderByDescending(x => x.Score)
+            .ThenBy(x => x.MissingSkills.Count)
+            .ToList();
+
+        return ranked;
     }
 }

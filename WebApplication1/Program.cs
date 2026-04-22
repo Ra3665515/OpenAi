@@ -1,6 +1,4 @@
 using DAL.Context;
-using DAL.Implementation;
-using DAL.Interfaces;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.EntityFrameworkCore;
@@ -21,12 +19,15 @@ builder.Services.AddOpenApi();
 builder.Services.Configure<OpenAiOptions>(
     builder.Configuration.GetSection("OpenAI"));
 builder.Services.AddScoped<CareerService>();
-builder.Services.AddScoped<IAiLogRepository, AiLogRepository>();
+//builder.Services.AddScoped<IAiLogRepository, AiLogRepository>();
 builder.Services.AddScoped<IJobService, JobService>();
 builder.Services.AddHttpClient<IAiService, OpenAiService>();
 builder.Services.AddSingleton<CvQueue>();
 builder.Services.AddHostedService<CvWorker>();
+builder.Services.AddScoped<SpecKitService>();
+builder.Services.AddScoped<AdvisorService>();
 builder.Services.AddScoped<JobMatchingService>();
+builder.Services.AddScoped<CareerOrchestratorService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddScoped<CvService>();

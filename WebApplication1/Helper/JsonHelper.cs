@@ -43,6 +43,19 @@ public static class JsonHelper
             return default;
         }
     }
+    public static string ExtractJson(string content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+            return content;
+
+        int start = content.IndexOf('{');
+        int end = content.LastIndexOf('}');
+
+        if (start == -1 || end == -1 || end <= start)
+            return content;
+
+        return content.Substring(start, end - start + 1);
+    }
     public static CvImprovementResult FixIfBroken(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
@@ -97,6 +110,34 @@ public static class JsonHelper
             Console.WriteLine("❌ FAILED TO EXTRACT STRUCTURE");
             Console.WriteLine(content);
             return null;
+        }
+    }
+    public static T DeserializeRobust<T>(string content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+            return default;
+
+        try
+        {
+            // 1️⃣ extract JSON part only
+            var extracted = ExtractJson(content);
+
+            // 2️⃣ try normal deserialize
+            var result = JsonSerializer.Deserialize<T>(extracted, Options);
+
+            if (result != null)
+                return result;
+
+            // 3️⃣ fallback → try clean
+            extracted = Clean(extracted);
+
+            return JsonSerializer.Deserialize<T>(extracted, Options);
+        }
+        catch
+        {
+            Console.WriteLine("❌ ROBUST DESERIALIZE FAILED:");
+            Console.WriteLine(content);
+            return default;
         }
     }
     public static List<T> DeserializeListSafe<T>(string content)

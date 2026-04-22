@@ -41,5 +41,10 @@ namespace WebApplication1.Interfaces
         Task<string> CompareWithMarket(string cvText, List<Job> jobs);
         Task<string> GenerateWeeklyPlan(string cvText, string jobDescription);
         Task<string> EvaluateSkillPriority(string skill, string jobDescription);
+        Task<string> SendRawPromptAsync(string prompt);
+        Task<string> AskCareerAdvisorAsync(string cvText,  string jobDescription,string question);
+        Task<string> GenerateMarketJobsAsync(string role);
+        Task<object> GeneratePersonaSimulation(string cv, string question);
     }
+
 }

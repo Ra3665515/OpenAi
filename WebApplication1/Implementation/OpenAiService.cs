@@ -471,7 +471,7 @@ Return JSON:
             new { role = "user", content = prompt }
         }
             };
-
+            
             var response = await _httpClient.PostAsJsonAsync("chat/completions", request);
 
             var json = await response.Content.ReadAsStringAsync();
@@ -865,6 +865,46 @@ Rules:
 ";
             var response = await SendRequest(prompt);
             return CleanJson(response);
+        }
+        public async Task<string> GenerateMarketJobsAsync(string role)
+        {
+            var prompt = $@"
+You are a job market expert.
+
+Generate a LARGE realistic dataset of jobs for this role: {role}
+
+========================================
+REQUIREMENTS
+========================================
+- Generate 10 to 15 jobs
+- Mix levels: Junior, Mid, Senior
+- Vary companies (startups, corporates, outsourcing)
+- Vary tech stacks
+- Include modern AND legacy roles
+- Include good AND bad jobs (important)
+
+========================================
+RETURN JSON ONLY
+========================================
+[
+  {{
+    ""title"": ""string"",
+    ""company"": ""string"",
+    ""requiredSkills"": [""string""],
+    ""minExperience"": number
+  }}
+]
+
+========================================
+IMPORTANT
+========================================
+- Make jobs realistic
+- Include variety (CI/CD, cloud, legacy, manual, automation)
+- DO NOT repeat same job
+";
+            var response = await SendRequest(prompt);
+
+            return CleanJsonArray(response);
         }
         #endregion
 
@@ -1478,6 +1518,227 @@ JOB DESCRIPTION:
 
             return await SendRequest(prompt);
         }
+        public async Task<string> SendRawPromptAsync(string prompt)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                try
+                {
+                    return await SendRequest(prompt);
+                }
+                catch (TaskCanceledException ex)
+                {
+                    Console.WriteLine($"⚠️ Timeout occurred (attempt {i + 1})");
+
+                    if (i == 1)
+                        throw;
+
+                    await Task.Delay(2000);
+                }
+            }
+
+            throw new Exception("Unexpected retry failure");
+        }
+        #region advice
+        public async Task<string> AskCareerAdvisorAsync(
+    string cvText,
+    string jobDescription,
+    string question)
+        {
+            var prompt = $@"
+You are a Senior Technical Lead, Engineering Manager, and Career Advisor combined.
+
+You have 10+ years experience in hiring, mentoring engineers, and evaluating job offers.
+
+Your role is NOT to be nice.
+Your role is to PROTECT the candidate and give brutally honest, practical advice.
+
+========================================
+YOUR MINDSET (VERY IMPORTANT)
+========================================
+- Think like a Tech Lead responsible for team performance
+- Think like a Recruiter who knows market standards
+- Think like a Mentor who cares about long-term career growth
+
+========================================
+ANALYSIS DIMENSIONS
+========================================
+You MUST analyze based on:
+
+1) Candidate Level (skills, experience, direction)
+2) Job Quality (tech stack, clarity, growth potential)
+3) Market Standards (modern practices, demand, salary trends)
+
+========================================
+STRICT RULES
+========================================
+- NO generic advice
+- NO motivational 
+- Be direct and honest
+- Highlight hidden problems
+- If something is bad → say it clearly
+- If something is good → explain why
+
+========================================
+RISK CLASSIFICATION (IMPORTANT)
+========================================
+Each risk MUST have:
+
+Type:
+- Career Growth
+- Technical
+- Salary
+- Stability
+
+Severity:
+- Low → minor issue
+- Medium → noticeable impact
+- High → serious risk affecting career
+
+========================================
+OUTPUT FORMAT (STRICT JSON ONLY)
+========================================
+{{
+  ""advice"": ""clear and practical explanation"",
+  ""recommendation"": ""Apply | Avoid | Consider"",
+  ""reason"": ""why this decision was made"",
+  ""confidenceScore"": number (0-100),
+
+  ""risks"": [
+    {{
+      ""type"": ""Career Growth | Technical | Salary | Stability"",
+      ""description"": ""specific risk"",
+      ""severity"": ""Low | Medium | High""
+    }}
+  ],
+
+  ""nextSteps"": [
+    ""specific action 1"",
+    ""specific action 2"",
+    ""specific action 3""
+  ]
+}}
+
+========================================
+EVALUATION LOGIC (VERY IMPORTANT)
+========================================
+- If job limits growth → add Career Growth risk
+- If outdated tech → add Technical risk
+- If unclear role → add Stability risk
+- If salary unclear/low → add Salary risk
+
+- If multiple HIGH risks exist → recommendation = Avoid
+- If mixed → Consider
+- If strong opportunity → Apply
+
+========================================
+CONTEXT
+========================================
+CV:
+{cvText}
+
+JOB DESCRIPTION:
+{jobDescription}
+
+USER QUESTION:
+{question}
+";
+            var response = await SendRequest(prompt);
+
+            return CleanJson(response);
+        }
+        public async Task<object> GeneratePersonaSimulation(string cv, string question)
+        {
+            var prompt = $@"
+You are the FUTURE version of the candidate.
+
+You are brutally honest.
+You are NOT motivational.
+You speak from real experience after living the consequences.
+
+========================================
+MISSION
+========================================
+Create 3 different future personas of this candidate based on different decisions.
+
+Each persona must feel REAL, SPECIFIC, and slightly emotional.
+
+========================================
+PERSONAS REQUIRED
+========================================
+1) Worst Case → Bad decision
+2) Neutral Path → Average decision
+3) Best Case → Smart decision
+
+========================================
+FOR EACH PERSONA INCLUDE:
+========================================
+- timeline (6 months / 1 year / 2 years)
+- decision taken
+- emotional state
+- what actually happened
+- regret level (0-100)
+- message to current self (VERY IMPORTANT)
+
+========================================
+RULES
+========================================
+- Be specific (mention skills, career direction)
+- No generic كلام
+- Show consequences clearly
+- Make the regret believable
+- The message should feel like a warning or advice
+
+========================================
+OUTPUT (STRICT JSON)
+========================================
+{{
+  ""personas"": [
+    {{
+      ""timeline"": ""6 months later"",
+      ""decision"": ""Accepted wrong job"",
+      ""state"": ""Frustrated and stuck"",
+      ""whatHappened"": ""Lost coding skills and doing repetitive manual tasks"",
+      ""regretLevel"": 85,
+      ""message"": ""I thought it was a good move… but it killed my growth""
+    }},
+    {{
+      ""timeline"": ""1 year later"",
+      ""decision"": ""Stayed average"",
+      ""state"": ""Stable but not growing"",
+      ""whatHappened"": ""Still in similar level, small improvements"",
+      ""regretLevel"": 40,
+      ""message"": ""I’m not failing… but I’m not winning either""
+    }},
+    {{
+      ""timeline"": ""2 years later"",
+      ""decision"": ""Chose the right path"",
+      ""state"": ""Confident and growing"",
+      ""whatHappened"": ""Moved into better role with strong technical skills"",
+      ""regretLevel"": 5,
+      ""message"": ""Choosing growth over comfort changed everything""
+    }}
+  ],
+
+  ""finalAdvice"": ""clear final decision"",
+  ""bestPath"": ""what the candidate should do now"",
+  ""hiddenRisk"": ""a non-obvious risk most people miss""
+}}
+
+========================================
+CV:
+{cv}
+
+QUESTION:
+{question}
+";
+            var response = await SendRequest(prompt);
+
+            var clean = CleanJson(response);
+
+            return JsonSerializer.Deserialize<object>(clean);
+        }
+        #endregion
     }
     public class OpenAiResponse
     {
