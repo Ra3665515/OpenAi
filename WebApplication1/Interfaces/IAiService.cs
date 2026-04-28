@@ -45,6 +45,8 @@ namespace WebApplication1.Interfaces
         Task<string> AskCareerAdvisorAsync(string cvText,  string jobDescription,string question);
         Task<string> GenerateMarketJobsAsync(string role);
         Task<object> GeneratePersonaSimulation(string cv, string question);
+        Task<float[]> GetEmbeddingAsync(string text);
+        double CosineSimilarity(float[] a, float[] b);
     }
 
 }

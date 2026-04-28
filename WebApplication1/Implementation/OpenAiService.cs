@@ -10,6 +10,7 @@ using WebApplication1.Interfaces;
 using WebApplication1.Model;
 using WebApplication1.Services;
 using WebApplication1.Services.Options;
+using static System.Net.WebRequestMethods;
 
 namespace WebApplication1.Implementation
 {
@@ -26,6 +27,33 @@ namespace WebApplication1.Implementation
             _httpClient.BaseAddress = new Uri(_options.BaseUrl);
             _httpClient.DefaultRequestHeaders.Authorization =
                 new AuthenticationHeaderValue("Bearer", _options.ApiKey);
+        }
+        public async Task<float[]> GetEmbeddingAsync(string text)
+        {
+            var response = await _httpClient.PostAsJsonAsync("embeddings", new
+            {
+                model = "text-embedding-3-small",
+                input = text
+            });
+
+            var result = await response.Content.ReadFromJsonAsync<EmbeddingResponse>();
+
+            return result.data[0].embedding;
+        }
+        public double CosineSimilarity(float[] a, float[] b)
+        {
+            double dot = 0;
+            double magA = 0;
+            double magB = 0;
+
+            for (int i = 0; i < a.Length; i++)
+            {
+                dot += a[i] * b[i];
+                magA += a[i] * a[i];
+                magB += b[i] * b[i];
+            }
+
+            return dot / (Math.Sqrt(magA) * Math.Sqrt(magB));
         }
 
         //public async Task<string> AnalyzeCvAsync(string cvText)
